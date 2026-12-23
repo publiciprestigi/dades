@@ -1,0 +1,70 @@
+name: Publica les dades v1.3 (prova)
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'edicions/1965-2025/v1.3-rc1/**'
+      - '.github/workflows/publica-v13-rc1.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: dades-v13-rc1
+  cancel-in-progress: false
+jobs:
+  publica:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Valida i prepara els fitxers
+        env:
+          PACKAGE: edicions/1965-2025/v1.3-rc1/publiciprestigi-dades-1965-2025-v1.3-publicacio-candidat.zip
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path, PurePosixPath
+          import os, hashlib, json, shutil
+          from zipfile import ZipFile
+          package = Path(os.environ["PACKAGE"])
+          assert hashlib.sha256(package.read_bytes()).hexdigest() == "a4bf140ad967a9e67f47d8db7583727cb6443820898fc1c6b1926aef23d3221f"
+          stage = Path("release-assets")
+          stage.mkdir()
+          prefix = "publiciprestigi-dades-1965-2025-v1.3/"
+          with ZipFile(package) as z:
+              assert z.testzip() is None
+              assert len(z.namelist()) == 72
+              entries = {}
+              for n in z.namelist():
+                  assert n.startswith(prefix) and not n.endswith("/")
+                  rel = n[len(prefix):]
+                  assert ".." not in PurePosixPath(rel).parts
+                  entries[rel] = z.read(n)
+              assert len(entries) == 72
+              sums = dict((line.split("  ", 1)[1], line.split("  ", 1)[0]) for line in entries["SHA256SUMS.txt"].decode("ascii").splitlines())
+              assert set(sums) == set(entries) - {"SHA256SUMS.txt"}
+              assert all(hashlib.sha256(entries[n]).hexdigest() == h for n,h in sums.items())
+              cat = json.loads(entries["cataleg.json"])
+              assert len(cat["conjunts"]) == 30
+              data = {x[k] for x in cat["conjunts"] for k in ("csv", "json")}
+              assert len(data) == 60 and data <= set(entries)
+              extras = set(entries) - data
+              assert len(extras) == 12
+              assert not any(x.startswith(("III-analisi/top30-franca", "III-analisi/bunuel-es-fr")) for x in entries)
+              for rel, content in entries.items():
+                  dest = stage / PurePosixPath(rel).name
+                  assert not dest.exists()
+                  dest.write_bytes(content)
+          shutil.copyfile(package, stage / package.name)
+          assert len(list(stage.iterdir())) == 73
+          print("Validats 30 conjunts, 60 CSV/JSON, 12 fitxers de documentació i integritat, 1 ZIP")
+          PY
+      - name: Publica la prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view v1.3-rc1 >/dev/null 2>&1; then
+            echo "La versió de prova ja existeix; no es modifica ni se sobreescriu."
+            exit 0
+          fi
+          gh release create v1.3-rc1 release-assets/* --target "$GITHUB_SHA" --prerelease --latest=false --title "Edició 1965–2025 (v1.3) — versió de prova" --notes "Versió de prova prèvia al tancament de l'edició. 30 conjunts de dades (CSV i JSON), el ZIP complet i documentació en CA i ES. No és l'edició definitiva. El relleu femení queda pendent. Les dues comparatives d'entrades per film a França no s'inclouen. Consulteu els fitxers de fonts i reutilització. / Versión de prueba, no definitiva."
