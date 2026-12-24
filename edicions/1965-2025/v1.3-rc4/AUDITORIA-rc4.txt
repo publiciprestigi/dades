@@ -1,0 +1,79 @@
+Públic i Prestigi — Auditoria dels fitxers de dades obertes
+Edició 1965–2025 · 1.3-rc4 (preparació, no publicada)
+24/12/2026
+
+Abast
+-----
+30 conjunts, 2.876 registres per llengua (inclouen subconjunts i filtres,
+no són 2.876 entitats independents). Font: ZIP candidat rc1 intacte
+(blob cc19206b09d96100e0229a1ca30e75d053933af4); generador rc3
+(blob 498ef507f4d830a701311dfd7656dcfd9a9d9306).
+El generador verifica els SHA256 originals i l'equivalència CSV/JSON.
+S'han inspeccionat els esquemes, les constants, els nuls, la localització i
+les claus internes. Contrast del mapa amb data/canon.json del repositori
+de treball (blob 145e36ae620b4df92b509b28a15c1c9f3c81986d):
+55 títols i anys de referència, zones i valors d'espectadors coincidents.
+No és una nova auditoria documental de les fonts externes ni una
+revisió dels criteris editorials dels corpus.
+
+Canvis proposats i implementats en el candidat rc4
+-------------------------------------------------
+1. En els nou fitxers de rànquings de públic (Top 100, rànquing per
+   dècades i set desglossaments), retirar mercat_estimat, quota_estimat
+   i penetracio_estimat. Hi ha 540 files comptant els subconjunts.
+   Quota i mercat són idèntics a totes les files. Al Top 100: 5 quotes i
+   49 penetracions marcades; al conjunt per dècada: 7 i 60.
+   Les tres marques es recuperen exactament unint any_estrena amb any
+   a mercat-poblacio. Es conserva mercat_estimat en aquesta sèrie (un
+   únic cert: 1965, 435,2 milions d'entrades), i estat_poblacio
+   (reconstrucció Maluquer 1965–1972). El generador comprova també el
+   valor de mercat_milions contra la sèrie anual. No desapareix cap
+   estimació metodològicament rellevant. Cap mètrica recalculada.
+2. Retirar projecte, idioma i revisio_exportacio de totes les files.
+   En el seu lloc es mantenen edicio_estudi (1965–2025) i versio_estudi
+   (v1.3-rc4). El catàleg i els noms de fitxer preserven projecte,
+   idioma, edició, versió i revisió. El ZIP i els documents també.
+   Equivalent ES: edicion_estudio, version_estudio.
+3. Conservar les claus d'identitat (film_id, persona_ids,
+   persona_ids_professional, referencia_professional_id i llistes de
+   films dels directors): són necessàries per enllaçar registres i
+   distingir homònims i agrupacions. No són codis oficials.
+   Conservar font i les variants, incloent traces operatives, per
+   transparència. Conservar flags provisionals: encara que en alguns
+   conjunts siguin constants, no són redundàncies sense significat.
+   Conservar any_referencia: a festivals no sempre coincideix amb
+   any_edicio (367 de 374 coincidències); a acadèmies 97 de 175.
+   Conservar top100 i posicions/decades per facilitar filtres i
+   coherència d'esquema, fins i tot posicio_historica (14 nuls al
+   conjunt generacio-actual). Es manté l'ordre original de les
+   columnes supervivents, amb les dues metadades al final. No es
+   canvien els noms originals dels films, persones o codis de fonts.
+   Les denominacions CA/ES segueixen el mapa explícit del generador;
+   espectadors_es designa Espanya, no l'idioma.
+4. Reduir els cinc TXT documentals a dos: README (guia, fonts,
+   reutilització, citació i metodologia) i un diccionari amb les tres
+   parts. Es mantenen referències, definicions, notes d'abast i condicions
+   de reutilització. Catàleg JSON i SHA256SUMS tècnic separats.
+   64 entrades per ZIP, 130 assets totals si es publica.
+   La pàgina de treball ha de seguir indicant guia i documentació, i
+   no enllaçar rc4 fins que existeixi la nova release. No tocar rc3.
+
+Validació
+---------
+- 30 conjunts, 60 CSV/JSON, 2.876 registres per idioma.
+- 10.248 cel·les redundants retirades per idioma (8.628 metadades,
+  1.620 indicadors). 50.811 cel·les conservades i idèntiques per idioma
+  incloent tots els textos localitzats i valors nuls, exclosa la versió.
+- Equivalència CSV/JSON, ordre de files, catàleg, arxius dins ZIP i
+  els 63 hashes de cada manifest verificats per scripts/valida-rc4.py.
+- Generació rc3 amb el generador modificat: manifest de tots els 136
+  assets idèntic al preexistent (mateixos SHA256).
+- Encara no publicada; no hi ha canvis al lloc oficial, ni es
+  substitueix rc3. El capítol del relleu femení roman pendent.
+
+Com reproduir (des de l'arrel del repositori)
+---------------------------------------------
+BASE=edicions/1965-2025/v1.3-rc1/publiciprestigi-dades-1965-2025-v1.3-publicacio-candidat.zip
+python3 scripts/genera-edicions.py "$BASE" prova-rc3 --revision rc3
+python3 scripts/genera-edicions.py "$BASE" prova-rc4 --revision rc4
+python3 scripts/valida-rc4.py prova-rc3 prova-rc4
