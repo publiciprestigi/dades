@@ -242,7 +242,37 @@ def methodology(lang):
             "- Parte I — Público: [Fuentes y herramientas](https://publiciprestigi.com/es/part-i.html#metodologia).\n"
             "- Parte II — Prestigio: [Datos y criterio](https://publiciprestigi.com/es/part-ii.html#metodologia).\n")
 
-def build(source, target, revision):
+# Stable study chapter destinations, shared by both languages.
+# Aggregated datasets link to the chapter's overview or first relevant section.
+STUDY_SECTIONS = {
+    "I-public/mercat-poblacio": "part-i.html#mercat",
+    "I-public/top100": "part-i.html#espectadors",
+    "I-public/rankings-decada": "part-i.html#resum",
+    "I-public/directors-espectadors": "part-i.html#directors",
+    "I-public/espanyol-estranger": "part-i.html#espanyol-estranger",
+    "I-public/liders-any-estrena": "part-i.html#espanyol-estranger",
+    "II-prestigi/festivals": "part-ii.html#origen",
+    "II-prestigi/cannes": "part-ii.html#cannes",
+    "II-prestigi/venecia": "part-ii.html#venecia",
+    "II-prestigi/berlin": "part-ii.html#berlin",
+    "II-prestigi/sant-sebastia": "part-ii.html#sansebastia",
+    "II-prestigi/premiats-decada": "part-ii.html#premiades",
+    "II-prestigi/academies": "part-ii.html#oscar",
+    "II-prestigi/oscar": "part-ii.html#oscar",
+    "II-prestigi/efa": "part-ii.html#efa",
+    "II-prestigi/directors-reconeixements": "part-ii.html#directors",
+    "III-analisi/produccio": "part-iii.html#bretxa",
+    "III-analisi/saura-almodovar": "part-iii.html#generacions",
+    "III-analisi/generacio-actual": "part-iii.html#generacions",
+    "III-analisi/autor-industrial": "part-iii.html#autor-industrial",
+    "III-analisi/mapa-canon": "part-iii.html#mapa-canon",
+    "III-analisi/bunuel-berlanga-bardem": "part-iii.html#bunuel-mercat",
+    "III-analisi/mercat-poblacio-franca": "part-iii.html#bunuel-mercat",
+}
+for decade in ("60s", "70s", "80s", "90s", "2000s", "2010s", "2020s"):
+    STUDY_SECTIONS["I-public/ranking-" + decade] = "part-i.html#" + decade
+
+def build(source, target, revision, study_origin=None):
     with ZipFile(source) as z:
         assert z.testzip() is None
         prefix = z.namelist()[0].split("/")[0] + "/"
@@ -256,6 +286,11 @@ def build(source, target, revision):
     slug = edition.replace("–","-")
     version_label = "v" + version + ("-" + revision if revision else "")
     compact = revision == "rc4"
+    if compact:
+        if study_origin not in ("https://publiciprestigi-treball.pages.dev", "https://publiciprestigi.com"):
+            raise ValueError("RC4 requires an explicit --study-origin")
+        assert set(STUDY_SECTIONS) == {d["id"] for d in cat["conjunts"]}
+        study_base = f"{study_origin}/v{version}/"
     annual = {r["any"]: r for r in json.loads(raw["I-public/mercat-poblacio.json"])}
     target.mkdir(parents=True, exist_ok=True)
     # Separate directories for every language; no overwriting any previous release.
@@ -300,7 +335,12 @@ def build(source, target, revision):
                     assert row["mercat_estimat"] == row["quota_estimat"] == year["mercat_estimat"]
                     assert row["penetracio_estimat"] == (year["estat_poblacio"] == "RECONSTRUCCIO_ACADEMICA_HOMOGENIA")
                     assert row["mercat_milions"] == year["mercat_milions"]
-            localized = [row_localized(row,lang,meta,drop) for row in original]
+            rowmeta = dict(meta)
+            if compact:
+                study_key = "url_estudi" if ca else "url_estudio"
+                study_url = study_base + ("" if ca else "es/") + STUDY_SECTIONS[d["id"]]
+                rowmeta[study_key] = study_url
+            localized = [row_localized(row,lang,rowmeta,drop) for row in original]
             assert len(localized) == d["registres"]
             for orig, transformed in zip(original, localized):
                 for k,v in orig.items():
@@ -308,7 +348,7 @@ def build(source, target, revision):
                         continue
                     assert transformed[k if ca else KEY_ES[k]] == v, (d["id"],k)
                     invariants += 1
-                assert all(transformed[k] == v for k,v in meta.items())
+                assert all(transformed[k] == v for k,v in rowmeta.items())
             csvpath, jsonpath = stempath + ".csv", stempath + ".json"
             files[csvpath] = csv_bytes(localized)
             files[jsonpath] = json_bytes(localized)
@@ -326,6 +366,8 @@ def build(source, target, revision):
                                  "estado_reutilizacion":{"condicions_font_aplicables":"condiciones_fuente_aplicables",
                                                        "atribucio_i_condicions_fonts":"atribucion_y_condiciones_fuentes"}.get(d["estat_reutilitzacio"],d["estat_reutilitzacio"]),
                                  "unidad":d["unitat_es"]})
+            if compact:
+                datasets[-1][study_key] = study_url
         assert len(datasets) == len(cat["conjunts"]) and len(files) == 2*len(datasets)
         licence = cat["llicencia_aportacions_propies"]
         if ca:
@@ -357,11 +399,12 @@ def build(source, target, revision):
                        "Los identificadores de conjuntos (campo `id` del catálogo), películas, personas, las cifras y los códigos de fuentes son comunes a CA y ES. "
                        "Los campos de texto con traducción se entregan en la lengua del archivo.")
         if compact:
+            catalogue["url_edicio" if ca else "url_edicion"] = study_base + ("" if ca else "es/")
             metadoc = (f"*Edició {edition} · {version_label} · català.*\n\n"
-                       "Cada registre identifica l'edició i la versió del fitxer (inclosa la revisió si escau). "
+                       "Cada registre identifica l'edició i la versió del fitxer (inclosa la revisió si escau). El camp url_estudi enllaça a l'apartat corresponent de l'estudi; els fitxers agregats enllacen al punt d'entrada més representatiu. "
                        "Els identificadors de films, persones, conjunts i fonts són comuns a CA i ES." if ca else
                        f"*Edición {edition} · {version_label} · castellano.*\n\n"
-                       "Cada registro identifica la edición y la versión del archivo (incluida la revisión, si procede). "
+                       "Cada registro identifica la edición y la versión del archivo (incluida la revisión, si procede). El campo url_estudio enlaza al apartado correspondiente del estudio; los archivos agregados enlazan al punto de entrada más representativo. "
                        "Los identificadores de películas, personas, conjuntos y fuentes son comunes a CA y ES.")
         files[catname] = json_bytes(catalogue)
         for part,path in dictnames.items():
@@ -481,8 +524,9 @@ def main():
     parser.add_argument("source",type=Path)
     parser.add_argument("target",type=Path)
     parser.add_argument("--revision",default="")
+    parser.add_argument("--study-origin", choices=("https://publiciprestigi-treball.pages.dev", "https://publiciprestigi.com"))
     args=parser.parse_args()
-    result=build(args.source,args.target,args.revision)
+    result=build(args.source,args.target,args.revision,args.study_origin)
     print(json.dumps(result,ensure_ascii=False,indent=2))
 
 if __name__=="__main__":
