@@ -1,0 +1,42 @@
+name: Publica les dades v1.3 (rc4, enllaços versionats)
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/publica-v13-rc4.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: dades-v13-rc4
+  cancel-in-progress: false
+jobs:
+  publica:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Genera i valida la candidata en CA i ES
+        run: |
+          BASE=edicions/1965-2025/v1.3-rc1/publiciprestigi-dades-1965-2025-v1.3-publicacio-candidat.zip
+          python3 scripts/genera-edicions.py "$BASE" prova-rc3 --revision rc3 > /tmp/validacio-rc3.json
+          python3 scripts/genera-edicions.py "$BASE" release-assets --revision rc4 --study-origin https://publiciprestigi-treball.pages.dev > /tmp/validacio-rc4.json
+          python3 scripts/valida-rc4.py prova-rc3 release-assets
+          python3 - <<'PY'
+          import json
+          v = json.load(open('/tmp/validacio-rc4.json'))
+          assert v['assets'] == 130
+          assert all(x['conjunts'] == 30 and x['data_files'] == 60 and x['zip_entries'] == 64 for x in v['languages'].values())
+          print(v['languages'])
+          PY
+      - name: Publica la prerelease sense sobreescriure'n cap
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view v1.3-rc4 >/dev/null 2>&1; then
+            echo "La versió candidata ja existeix; no es modifica."
+            exit 0
+          fi
+          gh release create v1.3-rc4 release-assets/* --target "$GITHUB_SHA" --prerelease --latest=false --title "Edició 1965–2025 (v1.3) — rc4" --notes "Candidata de prova bilingüe (CA/ES). 30 conjunts en CSV i JSON per llengua; guia TXT, diccionari TXT, catàleg JSON, manifest SHA256 i ZIP per llengua. Mateixes xifres que rc3, amb camps redundants retirats i URL dels apartats al web de treball. No definitiva; relleu femení pendent. / Candidata de prueba bilingüe, no definitiva; enlaces provisionales al sitio de trabajo."

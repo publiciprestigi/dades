@@ -406,6 +406,9 @@ def build(source, target, revision, study_origin=None):
                        f"*Edición {edition} · {version_label} · castellano.*\n\n"
                        "Cada registro identifica la edición y la versión del archivo (incluida la revisión, si procede). El campo url_estudio enlaza al apartado correspondiente del estudio; los archivos agregados enlazan al punto de entrada más representativo. "
                        "Los identificadores de películas, personas, conjuntos y fuentes son comunes a CA y ES.")
+        if compact and study_origin == "https://publiciprestigi-treball.pages.dev":
+            metadoc += (" Aquesta candidata enllaça al web de treball; la publicació definitiva farà servir les rutes permanents del domini oficial." if ca else
+                        " Esta candidata enlaza al sitio de trabajo; la publicación definitiva utilizará las rutas permanentes del dominio oficial.")
         files[catname] = json_bytes(catalogue)
         for part,path in dictnames.items():
             contents = raw[f"documentacio/diccionari-{part}-{lang}.md"].decode()
@@ -486,8 +489,16 @@ def build(source, target, revision, study_origin=None):
             for part, doc in zip(("I — Públic", "II — Prestigi", "III — Anàlisi") if ca else ("I — Público", "II — Prestigio", "III — Análisis"), docs):
                 combined += "\n\n" + part + "\n" + "-" * len(part) + "\n\n" + strip_header(doc)
             combined = combined.replace("vegeu Fonts i reutilització", "vegeu la guia de lectura").replace("véase Fuentes y reutilización", "véase la guía de lectura").replace("Vegeu Fonts i reutilització", "Vegeu la guia de lectura").replace("Véase Fuentes y reutilización", "Véase la guía de lectura").replace("véanse Fuentes y reutilización", "véase la guía de lectura").replace("Véanse Fuentes y reutilización", "Véase la guía de lectura")
+            # Link internal methodological sources to this edition, rather than a later study.
+            guide = guide.rstrip() + "\n\n" + sourcebody + "\n"
+            for name in ("part-i.html", "part-ii.html", "part-iii.html", "bibliografia.html", "notes.html", "legal.html"):
+                for lang_path in ("", "es/"):
+                    old_url = "https://publiciprestigi.com/" + lang_path + name
+                    new_url = study_base + lang_path + name
+                    guide = guide.replace(old_url, new_url)
+                    combined = combined.replace(old_url, new_url)
             files[dictionary] = (combined.strip() + "\n").encode()
-            files[readmename] = (guide.rstrip() + "\n\n" + sourcebody + "\n").encode()
+            files[readmename] = guide.encode()
             for d in datasets:
                 d["documentacio" if ca else "documentacion"] = dictionary
             catalogue["nota"] = catalogue["nota"].replace(fontname, readmename)

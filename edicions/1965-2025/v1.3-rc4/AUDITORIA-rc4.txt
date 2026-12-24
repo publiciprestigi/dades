@@ -75,5 +75,14 @@ Com reproduir (des de l'arrel del repositori)
 ---------------------------------------------
 BASE=edicions/1965-2025/v1.3-rc1/publiciprestigi-dades-1965-2025-v1.3-publicacio-candidat.zip
 python3 scripts/genera-edicions.py "$BASE" prova-rc3 --revision rc3
-python3 scripts/genera-edicions.py "$BASE" prova-rc4 --revision rc4
+python3 scripts/genera-edicions.py "$BASE" prova-rc4 --revision rc4 --study-origin https://publiciprestigi-treball.pages.dev
 python3 scripts/valida-rc4.py prova-rc3 prova-rc4
+
+Actualització: URL de l'estudi
+----------------------------
+Cada registre i el catàleg incorporen url_estudi/url_estudio, amb el capítol
+corresponent en CA/ES. La candidata utilitza /v1.3/ del web de treball;
+la definitiva utilitzarà el domini oficial quan les rutes hi siguin actives.
+Les 2.876 URL de cada idioma s'han comprovat contra el catàleg i totes les
+seccions del mapa existeixen en CA/ES. 50.811 cel·les anteriors idèntiques
+per idioma, excloent versió i URL. rc3 reproduïda exactament.
