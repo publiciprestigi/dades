@@ -207,6 +207,39 @@ def doc_localized(text, lang, meta_description):
         text = text.replace("Sant Sebastià", "San Sebastián").replace("Venècia", "Venecia")
     return stamp_doc(text, meta_description)
 
+def plain_text(text):
+    """Render the editorial Markdown as readable UTF-8 plain text, retaining links."""
+    def inline(line):
+        line = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", r"\1 (\2)", line)
+        line = re.sub(r"\*\*([^*]+)\*\*", r"\1", line)
+        line = re.sub(r"(?<!\*)\*([^*\n]+)\*(?!\*)", r"\1", line)
+        line = re.sub(r"`([^`]+)`", r"\1", line)
+        return line.rstrip()
+    lines = []
+    for line in text.splitlines():
+        if line.startswith("|") and line.rstrip().endswith("|"):
+            cells = [x.strip() for x in line.strip().strip("|").split("|")]
+            if all(re.fullmatch(r":?-{3,}:?", c) for c in cells):
+                continue
+            lines.append(" · ".join(inline(c) for c in cells))
+        elif re.match(r"^#{1,6} ", line):
+            title = inline(re.sub(r"^#{1,6} ", "", line))
+            lines.extend([title, ("=" if line.startswith("# ") else "-") * len(title)])
+        else:
+            lines.append(inline(line))
+    return "\n".join(lines).strip() + "\n"
+
+def methodology(lang):
+    if lang == "ca":
+        return ("\n\n## Metodologia de l'estudi\n\n"
+                "Per consultar les fonts, els criteris de selecció i el tractament de les dades:\n\n"
+                "- Part I — Públic: [Fonts i eines](https://publiciprestigi.com/part-i.html#metodologia).\n"
+                "- Part II — Prestigi: [Dades i criteri](https://publiciprestigi.com/part-ii.html#metodologia).\n")
+    return ("\n\n## Metodología del estudio\n\n"
+            "Para consultar las fuentes, los criterios de selección y el tratamiento de los datos:\n\n"
+            "- Parte I — Público: [Fuentes y herramientas](https://publiciprestigi.com/es/part-i.html#metodologia).\n"
+            "- Parte II — Prestigio: [Datos y criterio](https://publiciprestigi.com/es/part-ii.html#metodologia).\n")
+
 def build(source, target, revision):
     with ZipFile(source) as z:
         assert z.testzip() is None
@@ -234,11 +267,11 @@ def build(source, target, revision):
                  "revision_exportacion":revision or "definitiva","idioma":lang})
         docfolder = "documentacio" if ca else "documentacion"
         dictnames = {part: f"{docfolder}/" + ("diccionari-" if ca else "diccionario-") +
-                     (part if ca else {"public":"publico","prestigi":"prestigio","analisi":"analisis"}[part]) + suffix + ".md"
+                     (part if ca else {"public":"publico","prestigi":"prestigio","analisi":"analisis"}[part]) + suffix + ".txt"
                      for part in ("public","prestigi","analisi")}
-        fontname = f"{docfolder}/" + ("fonts-i-reutilitzacio" if ca else "fuentes-y-reutilizacion") + suffix + ".md"
+        fontname = f"{docfolder}/" + ("fonts-i-reutilitzacio" if ca else "fuentes-y-reutilizacion") + suffix + ".txt"
         catname = ("cataleg" if ca else "catalogo") + suffix + ".json"
-        readmename = "README" + suffix + ".md"
+        readmename = "README" + suffix + ".txt"
         sumname = "SHA256SUMS" + suffix + ".txt"
         datasets = []
         invariants = 0
@@ -310,9 +343,9 @@ def build(source, target, revision):
         files[catname] = json_bytes(catalogue)
         for part,path in dictnames.items():
             contents = raw[f"documentacio/diccionari-{part}-{lang}.md"].decode()
-            files[path] = doc_localized(contents,lang,metadoc).encode()
+            files[path] = plain_text(doc_localized(contents,lang,metadoc)).encode("utf-8")
         ftext = raw[f"documentacio/fonts-i-reutilitzacio-{lang}.md"].decode()
-        files[fontname] = stamp_doc(ftext,metadoc).encode()
+        files[fontname] = plain_text(stamp_doc(ftext,metadoc) + methodology(lang)).encode("utf-8")
         readme = raw[f"README-{lang}.md"].decode()
         # Preserve the approved source and licence discussion, adapt only the delivery structure.
         if ca:
@@ -327,7 +360,7 @@ def build(source, target, revision):
             f"(documentacio/fonts-i-reutilitzacio-{lang}.md)",f"({fontname})").replace(
             "`SHA256SUMS.txt`",f"`{sumname}`")
         assert ("comuns a les dues versions lingüístiques" not in readme and "comunes a las dos versiones lingüísticas" not in readme)
-        files[readmename] = doc_localized(readme,lang,metadoc).encode()
+        files[readmename] = plain_text(doc_localized(readme,lang,metadoc) + methodology(lang)).encode("utf-8")
         files[sumname] = "".join(f"{sha(v)}  {k}\n" for k,v in sorted(files.items())).encode("ascii")
         root = f"publiciprestigi-dades{suffix}"
         zipname = root + ".zip"

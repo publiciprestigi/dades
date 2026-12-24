@@ -1,0 +1,40 @@
+name: Publica les dades v1.3 (prova bilingüe, TXT)
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/genera-edicions.py'
+      - '.github/workflows/publica-v13-rc3.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: dades-v13-rc3
+  cancel-in-progress: false
+jobs:
+  publica:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Genera i valida els dos paquets lingüístics
+        run: |
+          python3 scripts/genera-edicions.py edicions/1965-2025/v1.3-rc1/publiciprestigi-dades-1965-2025-v1.3-publicacio-candidat.zip release-assets --revision rc3 > /tmp/validacio.json
+          python3 - <<'PY'
+          import json
+          v = json.load(open('/tmp/validacio.json'))
+          assert v['assets'] == 136
+          assert all(x['conjunts'] == 30 and x['data_files'] == 60 and x['zip_entries'] == 67 for x in v['languages'].values())
+          print(v['languages'])
+          PY
+      - name: Publica la prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view v1.3-rc3 >/dev/null 2>&1; then
+            echo "La versió de prova ja existeix; no es modifica ni se sobreescriu."
+            exit 0
+          fi
+          gh release create v1.3-rc3 release-assets/* --target "$GITHUB_SHA" --prerelease --latest=false --title "Edició 1965–2025 (v1.3) — versió de prova bilingüe" --notes "Tercera versió de prova (rc3), amb 30 conjunts en CSV i JSON per llengua (CA i ES), els dos ZIP i documentació en TXT amb referències metodològiques. Els noms i els registres identifiquen l'edició, la versió, la revisió i la llengua. Mateixes dades de base que rc1; no és l'edició definitiva. El relleu femení queda pendent. / Tercera versión de prueba bilingüe, documentación TXT; no definitiva."

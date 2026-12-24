@@ -3,7 +3,6 @@ on:
   push:
     branches: [main]
     paths:
-      - 'scripts/genera-edicions.py'
       - '.github/workflows/publica-v13-rc2.yml'
   workflow_dispatch:
 permissions:
