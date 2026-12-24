@@ -1,0 +1,87 @@
+PÚBLIC I PRESTIGI — PROCEDIMENT DE PUBLICACIÓ DE DADES OBERTES
+============================================================
+Acord de treball, 24/12/2026. Aplicable a v1.3 i a totes les edicions i
+versions posteriors (v2, v2.1, v2.2, etc.).
+
+1. Principi general
+Les dades obertes són una exportació de les dades validades de la mateixa
+versió de l'estudi. No són una base mantinguda manualment en paral·lel.
+En cada publicació cal regenerar tots els conjunts, en CA i ES, encara
+que alguns no hagin canviat. Les versions anteriors no se sobreescriuen.
+
+2. Tancament de l'edició i actualització de fonts
+- Registrar l'edició/període (p. ex. 1965–2026), versió (v2, v2.1...),
+  data de tall del període i data de consulta/actualització de cada font.
+  Distingir el període estudiat de la data real de les xifres acumulades.
+- Per a la v2, prevista orientativament març/abril de 2027, incorporar
+  les noves dades de Públic i Prestigi de 2026 segons els criteris de
+  l'estudi i actualitzar els acumulats d'espectadors amb l'ICAA en
+  preparar la publicació. Documentar font, data i incidències; no
+  suposar una data comuna si les fonts tenen actualitzacions diferents.
+- Recalcular rànquings de Públic i Prestigi, mètriques i dependències de
+  la part III: posicions, creuaments entre corpus, mostres, filmografies,
+  gràfics, taules i textos. Revisar també denominacions i traduccions.
+- Fixar el nou estat validat del repositori de treball
+  (publiciprestigi/publiciprestigi-treball): commit identificable,
+  fitxers operatius i documentació de procedència.
+
+3. Generació de la base canònica de cada versió
+- Reconstruir el ZIP font canònic des de les dades, regles i seleccions de
+  la versió validada del web, inclosos els nous conjunts si escau.
+  No reutilitzar el ZIP rc1 de v1.3 com si fos la font d'una versió nova.
+- Guardar la instantània i el manifest SHA256 en directori versionat,
+  amb referència al commit del web, data de preparació i fonts.
+- Mantenir les claus de film i persona quan la correspondència és
+  verificada; documentar altes, correccions i canvis de criteri.
+- El generador actual scripts/genera-edicions.py exporta des del ZIP
+  font. Abans de v2 cal consolidar i provar una etapa repetible de
+  reconstrucció de la base font a partir del web; no pressuposa que
+  actualment estigui automatitzada. No fixar l'edició, les quantitats
+  de files o els noms del paquet a v1.3 en el flux definitiu.
+- Traslladar les simplificacions aprovades de rc4 al flux de publicació
+  definitiu; rc és només el sufix de les revisions candidates.
+
+4. Exportació i validació
+- Generar les alternatives equivalents CSV (UTF-8 BOM, capçalera única,
+  coma, punt decimal), JSON (UTF-8, array de registres tipats), ZIP
+  complet per idioma, guia TXT, diccionari TXT, catàleg JSON i manifest.
+- Noms de fitxer i metadades: edició, versió, revisió quan pertoqui,
+  idioma. Les versions definitives no porten rc. Conservar les fonts i
+  estats metodològics necessaris; no afegir camps redundants.
+- Comprovar CSV/JSON equivalent, esquemes CA/ES, valors i absències,
+  nombres de registres, coherència de creuaments i mètriques, hashes,
+  reconstrucció del ZIP i correspondència amb la instantània web.
+  Comparar amb la versió anterior i explicar les variacions rellevants.
+- Comprovar la informació de drets i condicions d'ús de fonts de tercers
+  abans d'afegir nous conjunts. El relleu femení queda pendent de v1.3.
+
+5. Publicació i conservació
+- Crear una release nova a publiciprestigi/dades, amb etiqueta pròpia;
+  no sobreescriure assets o etiquetes d'edicions anteriors.
+- Actualitzar els enllaços de download directes de GitHub a «Dades obertes»
+  en CA i ES; comprovar tots els fitxers, ZIP i documentació, primer
+  al web de treball. Publicar al web oficial només després de validar.
+- Conservar instantània i enllaços de les edicions anteriors. Enllaçar
+  el web versionat corresponent al catàleg, guia i fitxers, no només
+  el web principal que passarà a mostrar una edició posterior.
+- Registrar els canvis a la pàgina «Versions» de l'estudi, amb la
+  referència corresponent a les dades obertes.
+
+6. Referència al lloc de l'estudi (proposta pendent de confirmació)
+Cada conjunt disposarà d'una URL en CA i una en ES cap al capítol o
+apartat que el visualitza, diferenciada de les fonts documentals externes.
+Proposta preferent per a fitxers descarregats individualment:
+una única columna al final (url_estudi / url_estudio), també al JSON,
+amb el mateix valor a totes les files del conjunt, i la mateixa URL
+al catàleg. No afegir una fila informativa extra abans o després de les
+dades, ni alterar l'estructura JSON. No mostrar més enllaços a la pàgina
+«Dades obertes». Si es prioritza eliminar absolutament les repeticions,
+l'alternativa és URL només al catàleg i al diccionari (però el CSV aïllat
+no contindrà l'enllaç).
+La URL ha de ser del domini oficial i de la versió/arxiu permanent,
+no de pages.dev ni del web corrent si això porta a una edició diferent.
+Verificar les rutes i àncores en CA i ES abans de publicar. Per versions
+que encara no disposin de ruta permanent, establir-la en la publicació.
+Si un conjunt agrupa més d'un apartat, enllaçar al capítol o punt d'entrada
+més representatiu i detallar al catàleg els apartats associats si cal.
+Aquest camp i les rutes permanents encara no s'han desplegat.
