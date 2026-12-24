@@ -120,9 +120,11 @@ def localized_font(v):
         v = v.replace(a, b)
     return v
 
-def row_localized(row, lang, metadata):
+def row_localized(row, lang, metadata, drop=()):
     out = {}
     for key, value in row.items():
+        if key in drop:
+            continue
         if key in PAIRED_ES:
             assert key[:-3] in row
             continue
@@ -253,6 +255,8 @@ def build(source, target, revision):
     edition, version = cat["edicio"], cat["versio"]
     slug = edition.replace("–","-")
     version_label = "v" + version + ("-" + revision if revision else "")
+    compact = revision == "rc4"
+    annual = {r["any"]: r for r in json.loads(raw["I-public/mercat-poblacio.json"])}
     target.mkdir(parents=True, exist_ok=True)
     # Separate directories for every language; no overwriting any previous release.
     all_assets = {}
@@ -265,6 +269,9 @@ def build(source, target, revision):
                  "revisio_exportacio":revision or "definitiva","idioma":lang} if ca else
                 {"proyecto":"Públic i Prestigi","edicion_estudio":edition,"version_estudio":version,
                  "revision_exportacion":revision or "definitiva","idioma":lang})
+        if compact:
+            meta = ({"edicio_estudi": edition, "versio_estudi": version_label} if ca else
+                    {"edicion_estudio": edition, "version_estudio": version_label})
         docfolder = "documentacio" if ca else "documentacion"
         dictnames = {part: f"{docfolder}/" + ("diccionari-" if ca else "diccionario-") +
                      (part if ca else {"public":"publico","prestigi":"prestigio","analisi":"analisis"}[part]) + suffix + ".txt"
@@ -284,11 +291,20 @@ def build(source, target, revision):
             # Ensure the input CSV and JSON represent the same original values.
             expected_csv = [list(original[0])] + [[cell(row[k]) for k in original[0]] for row in original]
             assert list(csv.reader(io.StringIO(raw[d["csv"]].decode("utf-8-sig"), newline=""))) == expected_csv, d["id"]
-            localized = [row_localized(row,lang,meta) for row in original]
+            drop = set()
+            if compact and folder == "I-public" and (stem in ("top100", "rankings-decada") or stem.startswith("ranking-")):
+                # The flags are reconstructible exactly from the annual source.
+                drop.update(("mercat_estimat", "quota_estimat", "penetracio_estimat"))
+                for row in original:
+                    year = annual[row["any_estrena"]]
+                    assert row["mercat_estimat"] == row["quota_estimat"] == year["mercat_estimat"]
+                    assert row["penetracio_estimat"] == (year["estat_poblacio"] == "RECONSTRUCCIO_ACADEMICA_HOMOGENIA")
+                    assert row["mercat_milions"] == year["mercat_milions"]
+            localized = [row_localized(row,lang,meta,drop) for row in original]
             assert len(localized) == d["registres"]
             for orig, transformed in zip(original, localized):
                 for k,v in orig.items():
-                    if k in PAIRED_ES or k in CATEGORIES or k in PAIRED or k == "font":
+                    if k in drop or k in PAIRED_ES or k in CATEGORIES or k in PAIRED or k == "font":
                         continue
                     assert transformed[k if ca else KEY_ES[k]] == v, (d["id"],k)
                     invariants += 1
@@ -340,6 +356,13 @@ def build(source, target, revision):
                        "`proyecto`, `edicion_estudio`, `version_estudio`, `revision_exportacion` e `idioma`. "
                        "Los identificadores de conjuntos (campo `id` del catálogo), películas, personas, las cifras y los códigos de fuentes son comunes a CA y ES. "
                        "Los campos de texto con traducción se entregan en la lengua del archivo.")
+        if compact:
+            metadoc = (f"*Edició {edition} · {version_label} · català.*\n\n"
+                       "Cada registre identifica l'edició i la versió del fitxer (inclosa la revisió si escau). "
+                       "Els identificadors de films, persones, conjunts i fonts són comuns a CA i ES." if ca else
+                       f"*Edición {edition} · {version_label} · castellano.*\n\n"
+                       "Cada registro identifica la edición y la versión del archivo (incluida la revisión, si procede). "
+                       "Los identificadores de películas, personas, conjuntos y fuentes son comunes a CA y ES.")
         files[catname] = json_bytes(catalogue)
         for part,path in dictnames.items():
             contents = raw[f"documentacio/diccionari-{part}-{lang}.md"].decode()
@@ -361,6 +384,71 @@ def build(source, target, revision):
             "`SHA256SUMS.txt`",f"`{sumname}`")
         assert ("comuns a les dues versions lingüístiques" not in readme and "comunes a las dos versiones lingüísticas" not in readme)
         files[readmename] = plain_text(doc_localized(readme,lang,metadoc) + methodology(lang)).encode("utf-8")
+        if compact:
+            # One reading guide (including all source and reuse information), one dictionary,
+            # the machine-readable catalogue and the optional integrity manifest.
+            dictionary = f"{docfolder}/" + ("diccionari" if ca else "diccionario") + suffix + ".txt"
+            guide = files[readmename].decode()
+            fontdoc = files.pop(fontname).decode()
+            docs = [files.pop(n).decode() for n in dictnames.values()]
+            # Strip the duplicate introductory metadata (header + edition + provenance).
+            def strip_header(doc):
+                paragraphs = doc.split("\n\n")
+                assert len(paragraphs) > 4
+                return "\n\n".join(paragraphs[3:]).strip()
+            # Source section keeps every reference and reuse condition, but dispenses with
+            # the duplicated licence paragraph and methodology footer.
+            marker = "Fonts documentals" if ca else "Fuentes documentales"
+            assert marker in fontdoc
+            sourcebody = marker + fontdoc.split(marker,1)[1]
+            method = "Metodologia de l'estudi" if ca else "Metodología del estudio"
+            sourcebody = sourcebody.split("\n" + method,1)[0].rstrip()
+            guide = guide.replace(fontname, readmename)
+            guide = guide.replace(f"Edició {edition} · v{version} · versió de prova (candidata a publicació). No és l’edició definitiva.", "Versió de prova; no és l’edició definitiva.").replace(f"Edición {edition} · v{version} · versión de prueba (candidata a publicación). No es la edición definitiva.", "Versión de prueba; no es la edición definitiva.")
+            guide = guide.replace("als diccionaris de les parts corresponents", "al diccionari de dades").replace("en los diccionarios de las partes correspondientes", "en el diccionario de datos").replace("als diccionaris", "al diccionari").replace("en los diccionarios", "en el diccionario")
+            sourcebody = sourcebody.replace("als diccionaris de les parts corresponents", "al diccionari de dades").replace("en los diccionarios de las partes correspondientes", "en el diccionario de datos").replace("els diccionaris", "el diccionari").replace("los diccionarios", "el diccionario")
+            if ca:
+                guide = guide.replace("Vegeu Fonts i reutilització (" + readmename + ").", "Les fonts i les seves condicions es detallen més avall.")
+                guide = guide.replace("La carpeta documentacio/ conté els diccionaris per part i la informació de fonts i reutilització.", f"El diccionari ({dictionary}) descriu els camps; les fonts i la reutilització es detallen en aquesta guia.")
+            else:
+                guide = guide.replace("Véanse Fuentes y reutilización (" + readmename + ").", "Las fuentes y sus condiciones se detallan más abajo.")
+                guide = guide.replace("La carpeta documentacion/ contiene los diccionarios por parte y la información sobre fuentes y reutilización.", f"El diccionario ({dictionary}) describe los campos; las fuentes y la reutilización se detallan en esta guía.")
+            pub = docs[0]
+            lines = pub.splitlines()
+            # Remove only the three ranking flags; keep the annual market flag.
+            removed = 0
+            filtered = []
+            flag_names = ("mercat_estimat", "penetracio_estimat", "quota_estimat") if ca else ("mercado_estimado", "penetracion_estimada", "cuota_estimada")
+            for line in lines:
+                if removed < 3 and line.startswith(tuple(k + " ·" for k in flag_names)):
+                    removed += 1
+                    continue
+                filtered.append(line)
+            assert removed == 3
+            explanation = ("\n\nEstimacions: la quota dels films estrenats el 1965 utilitza el mercat estimat (435,2 milions d'entrades); "
+                           "la penetració dels films estrenats entre 1965 i 1972 utilitza la sèrie de població reconstruïda de Maluquer. "
+                           "La condició exacta de cada registre s'obté enllaçant l'any d'estrena amb l'any del fitxer mercat-poblacio "
+                           "(camps mercat_estimat i estat_poblacio). No s'han modificat les mètriques." if ca else
+                           "\n\nEstimaciones: la cuota de las películas estrenadas en 1965 utiliza el mercado estimado (435,2 millones de entradas); "
+                           "la penetración de las películas estrenadas entre 1965 y 1972 utiliza la serie de población reconstruida de Maluquer. "
+                           "La condición exacta de cada registro se obtiene enlazando el año de estreno con el año del archivo mercado-poblacion "
+                           "(campos mercado_estimado y estado_poblacion). No se han modificado las métricas.")
+            docs[0] = "\n".join(filtered)
+            # Keep the caveat next to the relevant metric definitions.
+            marker = "\nFont general:" if ca else "\nFuente general:"
+            assert marker in docs[0]
+            docs[0] = docs[0].replace(marker, explanation + "\n" + marker, 1)
+            title = "Diccionari de dades" if ca else "Diccionario de datos"
+            combined = title + "\n" + "=" * len(title) + "\n\n" + plain_text(metadoc).strip()
+            for part, doc in zip(("I — Públic", "II — Prestigi", "III — Anàlisi") if ca else ("I — Público", "II — Prestigio", "III — Análisis"), docs):
+                combined += "\n\n" + part + "\n" + "-" * len(part) + "\n\n" + strip_header(doc)
+            combined = combined.replace("vegeu Fonts i reutilització", "vegeu la guia de lectura").replace("véase Fuentes y reutilización", "véase la guía de lectura").replace("Vegeu Fonts i reutilització", "Vegeu la guia de lectura").replace("Véase Fuentes y reutilización", "Véase la guía de lectura").replace("véanse Fuentes y reutilización", "véase la guía de lectura").replace("Véanse Fuentes y reutilización", "Véase la guía de lectura")
+            files[dictionary] = (combined.strip() + "\n").encode()
+            files[readmename] = (guide.rstrip() + "\n\n" + sourcebody + "\n").encode()
+            for d in datasets:
+                d["documentacio" if ca else "documentacion"] = dictionary
+            catalogue["nota"] = catalogue["nota"].replace(fontname, readmename)
+            files[catname] = json_bytes(catalogue)
         files[sumname] = "".join(f"{sha(v)}  {k}\n" for k,v in sorted(files.items())).encode("ascii")
         root = f"publiciprestigi-dades{suffix}"
         zipname = root + ".zip"
@@ -375,7 +463,7 @@ def build(source, target, revision):
             assert z.testzip() is None
             assert len(z.namelist()) == len(files)
             assert all(z.read(root+"/"+n) == b for n,b in files.items())
-        assert len(files) == 2*len(datasets)+7
+        assert len(files) == 2*len(datasets)+(4 if compact else 7)
         for n,b in files.items():
             name=PurePosixPath(n).name
             assert name not in all_assets
