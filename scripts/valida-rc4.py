@@ -41,13 +41,17 @@ for lang in ("ca","es"):
             if stem in ("top100","rankings-decada") or stem.startswith("ranking-"):
                 expected_drop |= {"mercat_estimat","quota_estimat","penetracio_estimat"} if ca else {"mercado_estimado","cuota_estimada","penetracion_estimada"}
             assert set(d3[keys])-set(d4[keys])==expected_drop,d3["id"]
-            assert [k for k in d3[keys] if k not in expected_drop]==d4[keys]
+            ukey="url_estudi" if ca else "url_estudio"
+            assert [k for k in d3[keys] if k not in expected_drop]+[ukey]==d4[keys]
+            assert d4[ukey].startswith(r4["url_edicio" if ca else "url_edicion"])
+            assert ".html#" in d4[ukey]
             vkey="versio_estudi" if ca else "version_estudio"
             for x,y in zip(a,b):
                 assert list(y)==d4[keys]
                 assert y[vkey]=="v1.3-rc4"
-                assert all(x[k]==v for k,v in y.items() if k!=vkey), d3["id"]
-                checked+=len(y)-1
+                assert y[ukey]==d4[ukey]
+                assert all(x[k]==v for k,v in y.items() if k not in (vkey,ukey)), d3["id"]
+                checked+=len(y)-2
                 rows+=1
                 removed+=len(expected_drop)
             csvrows=list(csv.reader(io.StringIO((new/Path(d4["csv"]).name).read_text(encoding="utf-8-sig"),newline="")))
