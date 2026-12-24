@@ -1,0 +1,42 @@
+name: Publica les dades v1.3 (rc6, documentació simplificada)
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/publica-v13-rc6.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: dades-v13-rc6
+  cancel-in-progress: false
+jobs:
+  publica:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Genera i valida els paquets
+        run: |
+          BASE=edicions/1965-2025/v1.3-rc1/publiciprestigi-dades-1965-2025-v1.3-publicacio-candidat.zip
+          python3 scripts/genera-edicions.py "$BASE" prova-rc5 --revision rc5 --study-origin https://publiciprestigi-treball.pages.dev > /tmp/validacio-rc5.json
+          python3 scripts/genera-edicions.py "$BASE" release-assets --revision rc6 --study-origin https://publiciprestigi-treball.pages.dev > /tmp/validacio-rc6.json
+          python3 scripts/valida-rc6.py prova-rc5 release-assets
+          python3 - <<'PY'
+          import json
+          v = json.load(open('/tmp/validacio-rc6.json'))
+          assert v['assets'] == 130
+          assert all(x['conjunts'] == 30 and x['data_files'] == 60 and x['zip_entries'] == 64 for x in v['languages'].values())
+          print(v['languages'])
+          PY
+      - name: Publica la prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view v1.3-rc6 >/dev/null 2>&1; then
+            echo "La versió candidata ja existeix; no es modifica."
+            exit 0
+          fi
+          gh release create v1.3-rc6 release-assets/* --target "$GITHUB_SHA" --prerelease --latest=false --title "Edició 1965–2025 (v1.3) — rc6" --notes "Candidata de prova bilingüe. Mateixos 30 conjunts, camps i xifres que rc5; guia i diccionari simplificats, amb totes les referències documentals. No definitiva; relleu femení pendent. / Candidata de prueba bilingüe, no definitiva."

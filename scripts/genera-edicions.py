@@ -272,6 +272,148 @@ STUDY_SECTIONS = {
 for decade in ("60s", "70s", "80s", "90s", "2000s", "2010s", "2020s"):
     STUDY_SECTIONS["I-public/ranking-" + decade] = "part-i.html#" + decade
 
+def shorten_docs(guide, dictionary, ca):
+    """Editorial consolidation; keep field definitions and distinct source references."""
+    def paragraph(doc, prefix, replacement):
+        lines = doc.splitlines()
+        hits = [i for i,line in enumerate(lines) if line.startswith(prefix)]
+        assert len(hits)==1, (prefix,hits)
+        lines[hits[0]] = replacement
+        return "\n".join(lines)+"\n"
+    def replace_sections(doc, heading, next_heading):
+        return doc[:doc.index("\n"+heading+"\n")] + "\n" + doc[doc.index("\n"+next_heading+"\n")+1:]
+    # Guide: concise introductory, citation and usage material; source table retained.
+    pairs = [
+      ("Cada registre identifica", "Cada fila identifica l'edició i la versió. Els identificadors de films, persones, conjunts i fonts són comuns a CA i ES. El catàleg i el diccionari enllacen a l'estudi."),
+      ("Aquest paquet agrupa", ""),
+      ("- CSV:", "- CSV: UTF-8 amb BOM, coma, punt decimal, CRLF; cel·la buida = nul. Llistes i objectes en JSON dins la cel·la. En importar a un full de càlcul, indiqueu UTF-8 i coma."),
+      ("- JSON:", "- JSON: UTF-8, llista de registres amb camps tipats."),
+      ("- Espectadors:", "- Espectadors = entrades acumulades, no persones úniques. Nul no és zero; vegeu l'any de referència al diccionari."),
+      ("- Les mostres", "- No sumeu mostres o rànquings solapats; les posicions depenen del corpus i filtre."),
+      ("- film_id", "- film_id i persona_ids: identificadors interns per a creuaments, no oficials ni necessàriament estables entre edicions."),
+      ("El relleu femení", "Exclusions: «El relleu femení» (pendent), dues comparatives de taquilla francesa per film, IAA experimental i fitxers auxiliars. El diccionari indica els valors provisionals."),
+      ("Les claus següents", "Les claus del catàleg agrupen fonts; no totes s'apliquen a cada fila."),
+      ("Les claus detallades", "Els codis de sèrie es defineixen al diccionari."),
+      ("Mercat i població d'Espanya ·", ""),
+      ("Top 100, rànquings", "Top 100 i rànquings de Públic · ICAA, Anuari 2023 (7.5), anuaris i catàleg complementaris. Mercat i població només per a les mètriques derivades."),
+      ("Espanyol vs. estranger i líders", "Espanyol vs. estranger i líders · 120 ICAA + 20 SGAE; 55 ICAA + 6 SGAE, respectivament. SGAE 2020–2025: sumes observades provisionals, no acumulats complets."),
+      ("Festivals i acadèmies ·", "Festivals i acadèmies · Arxius institucionals i espectadors ICAA; selecció, agrupacions i rànquings propis."),
+      ("Producció cinematogràfica ·", ""),
+      ("Filmografies i mapa", "Filmografies i cànon · Seleccions pròpies, ICAA i fonts de reconeixement. Cànon: 14 presències al Centenari, 37 a Caimán, 38 a Babelia. Sense atribució individual d'espectadors si manca la traça."),
+      ("Mercat i població a França ·", "Mercat i població a França · CNC i Banc Mundial; no són fonts de taquilla per film."),
+      ("Abast de les descàrregues.", ""),
+      ("Vegeu l'avís legal i les condicions", ""),
+    ] if ca else [
+      ("Cada registro identifica", "Cada fila identifica la edición y la versión. Los identificadores de películas, personas, conjuntos y fuentes son comunes a CA y ES. El catálogo y el diccionario enlazan al estudio."),
+      ("Este paquete agrupa", ""),
+      ("- CSV:", "- CSV: UTF-8 con BOM, coma, punto decimal, CRLF; celda vacía = nulo. Listas y objetos en JSON dentro de la celda. Al importar a una hoja de cálculo, indique UTF-8 y coma."),
+      ("- JSON:", "- JSON: UTF-8, lista de registros con campos tipados."),
+      ("- Espectadores:", "- Espectadores = entradas acumuladas, no personas únicas. Nulo no es cero; véase el año de referencia en el diccionario."),
+      ("- Las muestras", "- No sume muestras o rankings solapados; las posiciones dependen del corpus y filtro."),
+      ("- film_id", "- film_id y persona_ids: identificadores internos para cruces, no oficiales ni necesariamente estables entre ediciones."),
+      ("El relevo femenino", "Exclusiones: «El relevo femenino» (pendiente), dos comparativas de taquilla francesa por película, IAA experimental y archivos auxiliares. El diccionario indica los valores provisionales."),
+      ("Las claves siguientes", "Las claves del catálogo agrupan fuentes; no todas se aplican a cada fila."),
+      ("Las claves detalladas", "Los códigos de serie se definen en el diccionario."),
+      ("Mercado y población de España ·", ""),
+      ("Top 100, rankings", "Top 100 y rankings de Público · ICAA, Anuario 2023 (7.5), anuarios y catálogo complementarios. Mercado y población solo para métricas derivadas."),
+      ("Español vs. extranjero y líderes", "Español vs. extranjero y líderes · 120 ICAA + 20 SGAE; 55 ICAA + 6 SGAE, respectivamente. SGAE 2020–2025: sumas observadas provisionales, no acumulados completos."),
+      ("Festivales y academias ·", "Festivales y academias · Archivos institucionales y espectadores ICAA; selección, agrupaciones y rankings propios."),
+      ("Producción cinematográfica ·", ""),
+      ("Filmografías y mapa", "Filmografías y canon · Selecciones propias, ICAA y fuentes de reconocimiento. Canon: 14 presencias en el Centenario, 37 en Caimán, 38 en Babelia. Sin atribución individual de espectadores si falta la traza."),
+      ("Mercado y población en Francia ·", "Mercado y población en Francia · CNC y Banco Mundial; no son fuentes de taquilla por película."),
+      ("Alcance de las descargas.", ""),
+      ("Consulte el aviso legal y las condiciones", ""),
+    ]
+    # Retain version-specific notes and integrity filename from generated text.
+    for prefix,repl in pairs:
+        if prefix.startswith(("Cada registre", "Cada registro")):
+            old=next(l for l in guide.splitlines() if l.startswith(prefix))
+            if "web de treball" in old or "sitio de trabajo" in old:
+                repl += (" Candidata: enllaços al web de treball." if ca else " Candidata: enlaces al sitio de trabajo.")
+        if prefix.startswith(("El relleu","El relevo")):
+            old=next(l for l in guide.splitlines() if l.startswith(prefix))
+            checksum=re.search(r"SHA256SUMS[^ ]+\.txt",old).group()
+            repl += (" Integritat: " if ca else " Integridad: ")+checksum+"."
+        guide=paragraph(guide,prefix,repl)
+    # Compact source citations without discarding any URL or any licensing distinction.
+    guide=guide.replace("El camp espectadors_anuals_sgae conserva els desglossaments disponibles, sense convertir les absències en zeros. Les fonts i les dades d'aquest corpus es mantenen diferenciades de les de l'ICAA.", "").replace("El campo espectadors_anuals_sgae conserva los desgloses disponibles, sin convertir las ausencias en ceros. Las fuentes y los datos de este corpus se mantienen diferenciados de los del ICAA.", "")
+    # Dictionary: retain all field definitions; remove duplicated usage, audit history, and source lists.
+    fmt="Formats" if ca else "Formatos"
+    dictionary=replace_sections(dictionary,fmt,"II — Prestigi" if ca else "II — Prestigio")
+    dictionary=replace_sections(dictionary,fmt,"III — Anàlisi" if ca else "III — Análisis")
+    dictionary=replace_sections(dictionary,"Abast i estat" if ca else "Alcance y estado","Enllaços als apartats de l'estudi" if ca else "Enlaces a los apartados del estudio")
+    lines=dictionary.splitlines()
+    lines=[l for l in lines if not (l.startswith(("Edició 1965–2025 · Públic i Prestigi", "Edición 1965–2025 · Públic i Prestigi")))]
+    dictionary="\n".join(lines)+"\n"
+    prefix="Cada registre identifica" if ca else "Cada registro identifica"
+    dictionary=paragraph(dictionary,prefix,"Camps i criteris dels 30 conjunts. Fonts, formats, citació i reutilització: guia de lectura." if ca else "Campos y criterios de los 30 conjuntos. Fuentes, formatos, cita y reutilización: guía de lectura.")
+    # Keep unique Part II source reference and date of consultation; omit links already in guide.
+    p="Fonts documentals" if ca else "Fuentes documentales"
+    start=dictionary.index("\n"+p+"\n")
+    end=dictionary.index("\nIII —",start)
+    links="https://www.cultura.gob.es/cultura/areas/cine/datos/seleccion-festivales-premios.html"
+    dictionary=dictionary[:start]+("\nFonts: arxius institucionals (guia de lectura), fonts complementàries a Venècia i ICAA, participació internacional ("+links+"). Espectadors: catàleg ICAA, consultes en diferents moments del 2026. Posicions: corpus de Públic de l'edició.\n\n" if ca else "\nFuentes: archivos institucionales (guía de lectura), fuentes complementarias en Venecia e ICAA, participación internacional ("+links+"). Espectadores: catálogo ICAA, consultas en distintos momentos de 2026. Posiciones: corpus de Público de la edición.\n\n")+dictionary[end:]
+    for a,b in ([
+      ("Públic i Prestigi, edició", "Set mostres i sèries dels capítols, no filmografies ni bases exhaustives."),
+      ("La xifra estimada de", "1965: 435,2 milions d'entrades estimades, no certificades per l'ICAA."),
+      ("Estimacions:", "Estimacions: quota de 1965 (mercat estimat: 435,2 milions); penetració de 1965–1972 (Maluquer). Vegeu mercat-poblacio, camps mercat_estimat i estat_poblacio, per any d'estrena."),
+      ("Els dos fitxers comparteixen", "Els dos fitxers comparteixen 51 films (150 obres diferents). L'ID vincula títol, direcció i any, no equivalència de xifres entre fonts."),
+      ("No es compten filmografies", "Crèdit de direcció agrupat, no cada persona ni filmografies completes. No sumeu els dos rànquings; desempat segons l'estudi."),
+    ] if ca else [
+      ("Públic i Prestigi, edición", "Siete muestras y series de los capítulos, no filmografías ni bases exhaustivas."),
+      ("La cifra estimada de", "1965: 435,2 millones de entradas estimadas, no certificadas por el ICAA."),
+      ("Estimaciones:", "Estimaciones: cuota de 1965 (mercado estimado: 435,2 millones); penetración de 1965–1972 (Maluquer). Véase mercado-poblacion, campos mercado_estimado y estado_poblacion, por año de estreno."),
+      ("Los dos archivos comparten", "Los dos archivos comparten 51 películas (150 obras distintas). El ID vincula título, dirección y año, no equivalencia de cifras entre fuentes."),
+      ("No se cuentan filmografías", "Crédito de dirección agrupado, no cada persona ni filmografías completas. No sume los dos rankings; desempate según el estudio."),
+    ]):
+        if any(l.startswith(a) for l in dictionary.splitlines()):
+            dictionary=paragraph(dictionary,a,b)
+    # Remove process commentary and compact recurring explanations without losing semantics.
+    replacements = [
+        ("No s'han modificat les mètriques.", ""), ("No se han modificado las métricas.", ""),
+        ("La nota de coproducció s'ha separat del guardó en sis registres, sense canviar el resultat premiat/no premiat.", ""),
+        ("La nota de coproducción se ha separado del galardón en seis registros, sin cambiar el resultado premiado/no premiado.", ""),
+        ("Es conserva la xifra de l'edició i no s'ha repetit l'auditoria documental.", ""),
+        ("Se conserva la cifra de la edición y no se ha repetido la auditoría documental.", ""),
+        ("Les dades no s'han revalidat documentalment fila a fila.", ""),
+        ("Los datos no se han revalidado documentalmente fila a fila.", ""),
+        ("No s'exporten coordenades o petits desplaçaments gràfics.", ""),
+        ("No se exportan coordenadas o pequeños desplazamientos gráficos.", ""),
+        ("No s'exposa l'IAA experimental.", ""), ("No se expone el IAA experimental.", ""),
+        ("El creuament auxiliar 1975–1995 es manté com a dada interna del minigràfic; no forma part del catàleg ni del ZIP.", ""),
+        ("El cruce auxiliar 1975–1995 se mantiene como dato interno del minigráfico; no forma parte del catálogo ni del ZIP.", ""),
+        ("No són individus diferents.", ""), ("No individuos distintos.", ""),
+        ("Provisional, estable dins del registre; les possibles fusions es documenten.", "Provisional; fusions documentades."),
+        ("Provisional, estable dentro del registro; las posibles fusiones se documentan.", "Provisional; fusiones documentadas."),
+        ("Es conserva l'estat de la font i de les regles vigents del web.", ""),
+        ("Se conserva el estado de la fuente y las reglas de la web.", ""),
+        ("per transparència del desempat, malgrat que no es mostra com a columna en aquest rànquing del web.", "per al desempat, malgrat que no es mostra al web."),
+        ("por transparencia del desempate, aunque no se muestra como columna en ese ranking de la web.", "para el desempate, aunque no se muestra en la web."),
+        ("No es completa any_estrena automàticament a partir d'any_referencia.", "No s'infereix any_estrena d'any_referencia."),
+        ("No se completa anio_estreno automáticamente a partir de anio_referencia.", "No se infiere anio_estreno de anio_referencia."),
+    ]
+    for a,b in replacements:
+        dictionary=dictionary.replace(a,b)
+    # More readable, concise legal summary, keeping the scope, attribution and change requirements.
+    for a,b in ([
+        ("Les aportacions originals incorporades", "Les aportacions originals dels fitxers (selecció, estructura, normalització i càlculs) són CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/deed.ca) en allò que estigui protegit i sigui titularitat de Marc Prades: reutilització, també comercial, amb autoria, enllaç a la llicència i indicació de canvis. Les dades i materials de tercers mantenen les seves condicions. Els altres continguts originals de l'estudi són CC BY-NC 4.0 (https://creativecommons.org/licenses/by-nc/4.0/deed.ca), llevat de les excepcions de l'avís legal."),
+        ("- Fonts estadístiques públiques.", "- INE (https://www.ine.es/ss/Satellite?L=0&c=Page&cid=1254735849170&p=1254735849170&pagename=ProductosYServicios%2FPYSLayout) i Ministeri de Cultura (https://www.cultura.gob.es/comunes/aviso-legal.html): reutilització de dades pròpies segons les seves condicions, també comercial en el règim general del Ministeri. Citeu font i data d'actualització si consta; preserveu sentit i metadades, sense suggerir aval institucional. Les condicions específiques i materials de tercers no queden coberts automàticament. CNC (freqüentació): Licence Ouverte. Banc Mundial (població França): CC BY 4.0 i condicions addicionals (https://data.worldbank.org/summary-terms-of-use). No aplicable a taquilla comercial ni aportacions originals."),
+        ("- Fonts bibliogràfiques i SGAE.", "- MEDIA Salles, Maluquer i SGAE: no s'ha acreditat llicència de redistribució. L'Anuari SGAE 2023 (https://fundacion-sgae.s3.amazonaws.com/2023/PUBLICACIONES/Resumen_ejecutivo_AnuarioSGAE2023.pdf) reserva drets. Distingiu fets i sumes pròpies de taules publicades i confirmeu-ne les condicions."),
+        ("- Festivals i acadèmies.", "- Festivals i acadèmies: fets documentats, no textos, fotos ni bases completes. Cannes (https://www.festival-cannes.com/en/legal-notices/) i Oscar (https://www.oscars.org/legal/terms-and-conditions) restringeixen la reproducció de continguts. No s'ha verificat llicència oberta dels arxius ni es cedeixen drets institucionals."),
+        ("- Mapa del cànon.", "- Cànon: selecció pròpia, no còpia de llistes completes. Les presències i posicions són referències documentals subjectes a les seves condicions. Els avisos de Caimán (https://www.caimanediciones.es/aviso-legal/) i El País (https://elpais.com/info/aviso-legal/) no acrediten llicència oberta."),
+    ] if ca else [
+        ("Las aportaciones originales incorporadas", "Las aportaciones originales de los archivos (selección, estructura, normalización y cálculos) son CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/deed.es) en lo protegido y de titularidad de Marc Prades: reutilización, también comercial, con autoría, enlace a la licencia e indicación de cambios. Los datos y materiales de terceros mantienen sus condiciones. Los demás contenidos originales del estudio son CC BY-NC 4.0 (https://creativecommons.org/licenses/by-nc/4.0/deed.es), salvo excepciones del aviso legal."),
+        ("- Fuentes estadísticas públicas.", "- INE (https://www.ine.es/ss/Satellite?L=0&c=Page&cid=1254735849170&p=1254735849170&pagename=ProductosYServicios%2FPYSLayout) y Ministerio de Cultura (https://www.cultura.gob.es/comunes/aviso-legal.html): reutilización de datos propios según sus condiciones, también comercial en el régimen general del Ministerio. Cite fuente y fecha de actualización si consta; preserve sentido y metadatos, sin sugerir aval institucional. Las condiciones específicas y materiales de terceros no quedan cubiertos automáticamente. CNC (frecuentación): Licence Ouverte. Banco Mundial (población Francia): CC BY 4.0 y condiciones adicionales (https://data.worldbank.org/summary-terms-of-use). No aplicable a taquilla comercial ni aportaciones originales."),
+        ("- Fuentes bibliográficas y SGAE.", "- MEDIA Salles, Maluquer y SGAE: no se ha acreditado licencia de redistribución. El Anuario SGAE 2023 (https://fundacion-sgae.s3.amazonaws.com/2023/PUBLICACIONES/Resumen_ejecutivo_AnuarioSGAE2023.pdf) reserva derechos. Distinga hechos y sumas propias de tablas publicadas y confirme sus condiciones."),
+        ("- Festivales y academias.", "- Festivales y academias: hechos documentados, no textos, fotos ni bases completas. Cannes (https://www.festival-cannes.com/en/legal-notices/) y Oscar (https://www.oscars.org/legal/terms-and-conditions) restringen la reproducción de contenidos. No se ha verificado licencia abierta de los archivos ni se ceden derechos institucionales."),
+        ("- Mapa del canon.", "- Canon: selección propia, no copia de listas completas. Las presencias y posiciones son referencias documentales sujetas a sus condiciones. Los avisos de Caimán (https://www.caimanediciones.es/aviso-legal/) y El País (https://elpais.com/info/aviso-legal/) no acreditan licencia abierta."),
+    ]):
+        guide=paragraph(guide,a,b)
+    # Restore the explicit auxiliary exclusion in the guide (rather than repeating in the dictionary).
+    guide=guide.replace("IAA experimental i fitxers auxiliars.", "IAA experimental i fitxers auxiliars (inclosa la comparativa del cànon 1975–1995).").replace("IAA experimental y archivos auxiliares.", "IAA experimental y archivos auxiliares (incluida la comparativa del canon 1975–1995).")
+    # Remove empty gaps; preserve all headings, definitions and dataset links.
+    return tuple(re.sub(r"\n{3,}","\n\n",x).strip()+"\n" for x in (guide,dictionary))
+
 def build(source, target, revision, study_origin=None):
     with ZipFile(source) as z:
         assert z.testzip() is None
@@ -285,8 +427,8 @@ def build(source, target, revision, study_origin=None):
     edition, version = cat["edicio"], cat["versio"]
     slug = edition.replace("–","-")
     version_label = "v" + version + ("-" + revision if revision else "")
-    compact = revision in ("rc4", "rc5")
-    links_in_catalogue_only = revision == "rc5"
+    compact = revision in ("rc4", "rc5", "rc6")
+    links_in_catalogue_only = revision in ("rc5", "rc6")
     if compact:
         if study_origin not in ("https://publiciprestigi-treball.pages.dev", "https://publiciprestigi.com"):
             raise ValueError("Compact export requires an explicit --study-origin")
@@ -514,6 +656,8 @@ def build(source, target, revision, study_origin=None):
                     new_url = study_base + lang_path + name
                     guide = guide.replace(old_url, new_url)
                     combined = combined.replace(old_url, new_url)
+            if revision == "rc6":
+                guide, combined = shorten_docs(guide, combined, ca)
             files[dictionary] = (combined.strip() + "\n").encode()
             files[readmename] = guide.encode()
             for d in datasets:

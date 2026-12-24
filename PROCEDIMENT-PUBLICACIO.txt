@@ -46,7 +46,7 @@ que alguns no hagin canviat. Les versions anteriors no se sobreescriuen.
   reconstrucció de la base font a partir del web; no pressuposa que
   actualment estigui automatitzada. No fixar l'edició, les quantitats
   de files o els noms del paquet a v1.3 en el flux definitiu.
-- Traslladar les simplificacions aprovades de rc5 al flux de publicació
+- Traslladar les simplificacions aprovades de rc6 (inclosa la documentació concisa) al flux de publicació
   definitiu; rc és només el sufix de les revisions candidates.
 
 4. Exportació i validació
@@ -105,4 +105,7 @@ la versió sigui vigent o amb la còpia versionada des del principi.
 Les rutes de redirecció /v1.3/ i /v1.3/es/ ja s'han reservat al web de treball. En publicar la v1.3 definitiva cal copiar-les al domini oficial, comprovar-les i regenerar els fitxers amb --study-origin https://publiciprestigi.com.
 Si un conjunt agrupa més d'un apartat, enllaçar al capítol o punt d'entrada
 més representatiu i detallar al catàleg els apartats associats si cal.
-La candidata rc5 inclou les referències al web de treball al catàleg i al diccionari, que són provisionals i no s'han d'utilitzar per anunciar una publicació definitiva. Per a les publicacions de Substack que anuncien versions, citacions, PDF i historial de versions, utilitzar sempre la ruta permanent del domini oficial de la versió publicada; els enllaços generals al web poden conservar l'arrel.
+Les candidates rc5 i rc6 inclouen les referències al web de treball al catàleg i al diccionari, que són provisionals i no s'han d'utilitzar per anunciar una publicació definitiva. Per a les publicacions de Substack que anuncien versions, citacions, PDF i historial de versions, utilitzar sempre la ruta permanent del domini oficial de la versió publicada; els enllaços generals al web poden conservar l'arrel.
+ 
+7. Documentació concisa
+La guia conté formats, fonts, metodologia, citació i reutilització; el diccionari, camps, unitats, criteris específics i una URL per conjunt. Evitar duplicacions i detalls del procés intern. En cada nova versió, revisar les xifres, fonts, excepcions i textos de la documentació a partir de la nova base validada, no reutilitzar literalment els textos de v1.3.
