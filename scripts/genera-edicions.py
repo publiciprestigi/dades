@@ -285,10 +285,11 @@ def build(source, target, revision, study_origin=None):
     edition, version = cat["edicio"], cat["versio"]
     slug = edition.replace("–","-")
     version_label = "v" + version + ("-" + revision if revision else "")
-    compact = revision == "rc4"
+    compact = revision in ("rc4", "rc5")
+    links_in_catalogue_only = revision == "rc5"
     if compact:
         if study_origin not in ("https://publiciprestigi-treball.pages.dev", "https://publiciprestigi.com"):
-            raise ValueError("RC4 requires an explicit --study-origin")
+            raise ValueError("Compact export requires an explicit --study-origin")
         assert set(STUDY_SECTIONS) == {d["id"] for d in cat["conjunts"]}
         study_base = f"{study_origin}/v{version}/"
     annual = {r["any"]: r for r in json.loads(raw["I-public/mercat-poblacio.json"])}
@@ -339,7 +340,8 @@ def build(source, target, revision, study_origin=None):
             if compact:
                 study_key = "url_estudi" if ca else "url_estudio"
                 study_url = study_base + ("" if ca else "es/") + STUDY_SECTIONS[d["id"]]
-                rowmeta[study_key] = study_url
+                if not links_in_catalogue_only:
+                    rowmeta[study_key] = study_url
             localized = [row_localized(row,lang,rowmeta,drop) for row in original]
             assert len(localized) == d["registres"]
             for orig, transformed in zip(original, localized):
@@ -406,6 +408,14 @@ def build(source, target, revision, study_origin=None):
                        f"*Edición {edition} · {version_label} · castellano.*\n\n"
                        "Cada registro identifica la edición y la versión del archivo (incluida la revisión, si procede). El campo url_estudio enlaza al apartado correspondiente del estudio; los archivos agregados enlazan al punto de entrada más representativo. "
                        "Los identificadores de películas, personas, conjuntos y fuentes son comunes a CA y ES.")
+        if links_in_catalogue_only:
+            metadoc = metadoc.replace(
+                "El camp url_estudi enllaça a l'apartat corresponent de l'estudi; els fitxers agregats enllacen al punt d'entrada més representatiu.",
+                "El catàleg i el diccionari contenen una referència a l'apartat corresponent de l'estudi per a cada conjunt; els fitxers agregats enllacen al punt d'entrada més representatiu."
+            ).replace(
+                "El campo url_estudio enlaza al apartado correspondiente del estudio; los archivos agregados enlazan al punto de entrada más representativo.",
+                "El catálogo y el diccionario contienen una referencia al apartado correspondiente del estudio por conjunto; los archivos agregados enlazan al punto de entrada más representativo."
+            )
         if compact and study_origin == "https://publiciprestigi-treball.pages.dev":
             metadoc += (" Aquesta candidata enllaça al web de treball; la publicació definitiva farà servir les rutes permanents del domini oficial." if ca else
                         " Esta candidata enlaza al sitio de trabajo; la publicación definitiva utilizará las rutas permanentes del dominio oficial.")
@@ -488,6 +498,13 @@ def build(source, target, revision, study_origin=None):
             combined = title + "\n" + "=" * len(title) + "\n\n" + plain_text(metadoc).strip()
             for part, doc in zip(("I — Públic", "II — Prestigi", "III — Anàlisi") if ca else ("I — Público", "II — Prestigio", "III — Análisis"), docs):
                 combined += "\n\n" + part + "\n" + "-" * len(part) + "\n\n" + strip_header(doc)
+            if links_in_catalogue_only:
+                heading = "Enllaços als apartats de l'estudi" if ca else "Enlaces a los apartados del estudio"
+                combined += "\n\n" + heading + "\n" + "-" * len(heading) + "\n\n"
+                for d in datasets:
+                    # Use the actual localized filename stem, not the canonical internal ID.
+                    stem = PurePosixPath(d["csv"]).name.removesuffix(suffix + ".csv")
+                    combined += f"{stem} — {d['url_estudi' if ca else 'url_estudio']}\n"
             combined = combined.replace("vegeu Fonts i reutilització", "vegeu la guia de lectura").replace("véase Fuentes y reutilización", "véase la guía de lectura").replace("Vegeu Fonts i reutilització", "Vegeu la guia de lectura").replace("Véase Fuentes y reutilización", "Véase la guía de lectura").replace("véanse Fuentes y reutilización", "véase la guía de lectura").replace("Véanse Fuentes y reutilización", "Véase la guía de lectura")
             # Link internal methodological sources to this edition, rather than a later study.
             guide = guide.rstrip() + "\n\n" + sourcebody + "\n"

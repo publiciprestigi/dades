@@ -46,7 +46,7 @@ que alguns no hagin canviat. Les versions anteriors no se sobreescriuen.
   reconstrucció de la base font a partir del web; no pressuposa que
   actualment estigui automatitzada. No fixar l'edició, les quantitats
   de files o els noms del paquet a v1.3 en el flux definitiu.
-- Traslladar les simplificacions aprovades de rc4 al flux de publicació
+- Traslladar les simplificacions aprovades de rc5 al flux de publicació
   definitiu; rc és només el sufix de les revisions candidates.
 
 4. Exportació i validació
@@ -78,12 +78,15 @@ que alguns no hagin canviat. Les versions anteriors no se sobreescriuen.
 6. Referència al lloc de l'estudi (criteri acordat)
 Cada conjunt disposarà d'una URL en CA i una en ES cap al capítol o
 apartat que el visualitza, diferenciada de les fonts documentals externes.
-Per als fitxers descarregats individualment:
-una única columna al final (url_estudi / url_estudio), també al JSON,
-amb el mateix valor a totes les files del conjunt, i la mateixa URL
-al catàleg. No afegir una fila informativa extra abans o després de les
-dades, ni alterar l'estructura JSON. No mostrar més enllaços a la pàgina
-«Dades obertes».
+Criteri definitiu acordat per a rc5 i versions posteriors:
+una sola URL per conjunt al catàleg JSON (url_estudi / url_estudio)
+i una referència per conjunt al diccionari TXT. Els fitxers CSV i JSON
+individuals no incorporen la URL repetida a cada registre, ni files
+informatives: es conserva l'edició i la versió i l'equivalència dels dos
+formats. A la pàgina de dades obertes, enllaçar directament la guia
+de lectura i el diccionari TXT; l'enllaç extern a la release s'obre en
+una pestanya nova. El catàleg i SHA256SUMS són fitxers tècnics inclosos
+al ZIP sense enllaç específic a la pàgina.
 La URL ha de ser del domini oficial i de la versió/arxiu permanent,
 no de pages.dev ni del web corrent si això porta a una edició diferent.
 Verificar les rutes i àncores en CA i ES abans de publicar.
@@ -95,11 +98,11 @@ la versió vigent per la següent, la ruta permanent ha de passar a servir
 la còpia arxivada d'aquella versió. Comprovar les dues llengües i els
 enllaços abans del canvi. No incloure una URL encara inexistent als
 fitxers publicats. Si no es vol implementar aquesta ruta fins a
-l'arxivament, és preferible ajornar la columna que publicar un enllaç
+l'arxivament, és preferible ajornar la referència que publicar un enllaç
 trencat o que apunti a una versió posterior. No cal un servei extern:
 es pot resoldre en el lloc estàtic, amb pàgines de redirecció mentre
 la versió sigui vigent o amb la còpia versionada des del principi.
 Les rutes de redirecció /v1.3/ i /v1.3/es/ ja s'han reservat al web de treball. En publicar la v1.3 definitiva cal copiar-les al domini oficial, comprovar-les i regenerar els fitxers amb --study-origin https://publiciprestigi.com.
 Si un conjunt agrupa més d'un apartat, enllaçar al capítol o punt d'entrada
 més representatiu i detallar al catàleg els apartats associats si cal.
-La candidata rc4 inclou el camp amb les rutes del web de treball, que són provisionals i no s'han d'utilitzar per anunciar una publicació definitiva. Per a les publicacions de Substack que anuncien versions, citacions, PDF i historial de versions, utilitzar sempre la ruta permanent del domini oficial de la versió publicada; els enllaços generals al web poden conservar l'arrel.
+La candidata rc5 inclou les referències al web de treball al catàleg i al diccionari, que són provisionals i no s'han d'utilitzar per anunciar una publicació definitiva. Per a les publicacions de Substack que anuncien versions, citacions, PDF i historial de versions, utilitzar sempre la ruta permanent del domini oficial de la versió publicada; els enllaços generals al web poden conservar l'arrel.

@@ -1,0 +1,5 @@
+Públic i Prestigi — Revisió rc5
+
+Es retira exclusivament la columna url_estudi/url_estudio dels fitxers de dades CSV i JSON. Edició i versió es mantenen. Les referències al web de treball es mantenen una vegada per conjunt al catàleg i, amb el nom de fitxer localitzat, al diccionari TXT. No es canvien valors, ordre ni corpus. El ZIP conserva 60 fitxers de dades i quatre complementaris (guia, diccionari, catàleg i manifest SHA256).
+
+Validació: 30 conjunts, 2.876 registres i 50.811 cel·les anteriors idèntiques per idioma exclosa la versió; 2.876 URL repetides retirades per idioma. 30 referències verificades al catàleg i diccionari. CSV/JSON equivalents i 63 hashes de cada ZIP verificats. El generador reprodueix els manifestos rc3 i rc4 exactament. El domini oficial no es modifica. La versió definitiva requereix les rutes oficials i aplicar el mateix criteri rc5 sense sufix candidat.
